@@ -107,6 +107,6 @@ def from_kpro2(k):
     current = next((t["id"] for t, kt in zip(timelines, kts) if kt.get("output_id") == 0), None) \
         or next((t["id"] for t, kt in zip(timelines, kts) if kt.get("is_default")), None)
     proj = k.get("_project") or {}
-    return {"app": "KeyFrameNoob", "version": 2, "base": proj.get("time_control_frame_offset", 1),
+    return {"app": "KickFrameNoob", "version": 2, "base": proj.get("time_control_frame_offset", 1),
             "current": current, "sources": sources, "timelines": timelines,
             "imported": {"fps": proj.get("image_seq_frame_rate") or 24, "skippedTracks": skipped}}

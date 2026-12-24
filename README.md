@@ -98,7 +98,7 @@ the tempo without changing the pitch. Mute and volume are at the right of the pl
 
 **Text captions**: press **Text** (playback bar, on timelines) to show the
 four text rows (row 1 at the top). Press **1**, **2**, **3** or **4** to add a text on that row over the In–Out range
-(no In–Out: 2 s at the playhead). You type straight away: **Enter** when done (Shift+Enter for a new line), or click the picture or
+(no In–Out: 2 s at the playhead). You type straight away: **Enter** starts a new line; **Esc** when done (it also deselects the text), or click the picture or
 the strip. Double-click a text to type in it again. A row's first text goes top-center (row 1), bottom-center (row 2), top-left (row 3) or bottom-left (row 4);
 after that, new texts take the look of the last one you changed on that row. Where texts overlap on the picture,
 row 1 is on top. (Older KickFrame Noob versions open these projects with rows 2–4 all on row 2.) Drag to move (up / down changes row), drag the ends to trim, Ctrl+click to pick several (Shift+click: every text between, as with clips),
@@ -118,7 +118,7 @@ burns them in ("Include captions").
 **Annotations** (drawings on the picture): press **Annotate** (next to Text) to show the Annotation row, under the
 text rows. Press **A** to add an annotation over the In–Out range (no In–Out: 2 s at the playhead); while it's picked,
 Details has the drawing tools and you draw straight on the picture: **Pen**, **Marker** (see-through), **Arrow**,
-**Line**, **Box**, **Circle** and **Eraser** (click or drag over a mark to remove it), 6 colours, 3 thicknesses, Undo last
+**Line**, **Box**, **Circle** and **Eraser** (click or drag over a mark to remove it), 6 colours, 6 thicknesses, Undo last
 mark and Clear drawing. The drawing shows on every frame the annotation covers. On the row they work like texts: drag
 to move, drag the ends to trim, Ctrl / Shift+click to pick several, S splits, Delete removes, Ctrl+D / Ctrl+C / Ctrl+V,
 and they go with the clips they sit on. Annotate off hides them (the row, the picture and Quick export); texts have

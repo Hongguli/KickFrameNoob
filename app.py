@@ -584,6 +584,8 @@ class Viewer(ViewBase):
 
     def mouseMoveEvent(self, e):
         if isinstance(self.drag, dict):
+            if not e.buttons() & Qt.MouseButton.LeftButton:  # the button came up somewhere else (another window took it)
+                return self.draw_end()
             return self.draw_move(e)
         if not self.drag and self.win.mode == "tl" and self.win.sel_ann():
             self.setCursor(Qt.CursorShape.CrossCursor)
@@ -1332,7 +1334,7 @@ HELP_SECTIONS = [
                  ("Speed menu", "Speed of the selected clip, 10%–400% (exported too)"),
                  ("1 · 2 · 3 · 4", "Add text on that row over the In–Out range (none set: at the playhead)"),
                  ("A", "Add an annotation over the In–Out range, then draw on the picture (tools in Details)"),
-                 ("Esc", "Deselect everything (clips, texts, annotations)"),
+                 ("Esc", "Deselect everything (clips, texts, annotations), also while typing a text"),
                  ("Ctrl / Shift+click text", "Add a text to the selection / select every text in between (to move them together)"), ("Double-click clip", "Open its source at that frame, with In / Out marked where the clip starts and ends"),
                  ("Ctrl+Z · Ctrl+Y", "Undo · redo")]),
     ("Project", [("Ctrl+S · Ctrl+Shift+S", "Save · save as"), ("Ctrl+O", "Open a project (.kfn, or a Keyframe Pro .kpro2)"),
@@ -1521,18 +1523,20 @@ class RowLook(QStyledItemDelegate):
 
 
 class CapText(QPlainTextEdit):
-    """A text's words in Details: Enter is done (the keys go back to the player), Shift+Enter starts a new line."""
+    """A text's words in Details: Enter starts a new line; Esc is done (the keys go back to the player) and
+    deselects it. A click on the picture or the strip is done too, keeping it picked."""
 
     def __init__(self, text, win):
         super().__init__(text)
         self.win = win
 
     def keyPressEvent(self, e):
-        if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            if e.modifiers() & Qt.KeyboardModifier.ShiftModifier:
-                self.textCursor().insertText("\n")  # (a real new line, not Qt's soft line break)
-            else:
-                self.win.viewer.setFocus()
+        if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):  # (also with Shift)
+            self.textCursor().insertText("\n")  # a real new line (Shift+Enter would make Qt's soft line break)
+            return
+        if e.key() == Qt.Key.Key_Escape:  # done typing, and nothing picked (as Esc does everywhere else)
+            self.win.viewer.setFocus()
+            QTimer.singleShot(0, self.win.deselect_all)  # (after this key: it rebuilds Details, this box with it)
             return
         super().keyPressEvent(e)
 
@@ -4092,15 +4096,16 @@ class Main(QMainWindow):
             b.clicked.connect(lambda _=False, c_=col: self.set_ann_pref("ann_color", "annColor", c_))
             sl.addWidget(b)
         sl.addStretch(); f.addRow("Color", sw)
-        tw = QWidget(); tl_ = QHBoxLayout(tw); tl_.setContentsMargins(0, 0, 0, 0); tl_.setSpacing(5)
-        for k, name in enumerate(("Thin", "Medium", "Thick")):
-            b = QPushButton(); b.setCheckable(True); b.setChecked(k == self.ann_w); b.setToolTip(name); b.setFixedHeight(26)
-            d = (3, 6, 11)[k]
-            pm = QPixmap(28, 28); pm.fill(Qt.GlobalColor.transparent); p = QPainter(pm); p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            p.setBrush(QColor("#e6e6e6")); p.setPen(Qt.PenStyle.NoPen); p.drawEllipse(QPointF(14, 14), d, d); p.end()
-            b.setIcon(QIcon(pm)); b.setIconSize(QSize(14, 14))
+        tw = QWidget(); tl_ = QGridLayout(tw); tl_.setContentsMargins(0, 0, 0, 0); tl_.setSpacing(5)
+        for k, px in enumerate(captions.WIDTH_PX):  # two rows of three, thinnest first
+            b = QPushButton(); b.setCheckable(True); b.setChecked(k == self.ann_w); b.setFixedHeight(26)
+            b.setToolTip(f"{px} px in a 1080-high picture (Marker: 3 times as wide)")
+            d = (1.5, 3, 4.5, 6.5, 8.5, 11)[k]  # the dot grows with it
+            pm = QPixmap(48, 48); pm.fill(Qt.GlobalColor.transparent); p = QPainter(pm); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setBrush(QColor("#e6e6e6")); p.setPen(Qt.PenStyle.NoPen); p.drawEllipse(QPointF(24, 24), d * 2, d * 2); p.end()
+            b.setIcon(QIcon(pm)); b.setIconSize(QSize(24, 24))
             b.clicked.connect(lambda _=False, k_=k: self.set_ann_pref("ann_w", "annWidth", k_))
-            tl_.addWidget(b)
+            tl_.addWidget(b, k // 3, k % 3)
         f.addRow("Thickness", tw)
         f.addRow("Start", spin(c["start"] + 1, 1, 10 ** 7, lambda v: self.set_cap(c, "start", max(0, v - 1), redraw=True)))
         f.addRow("Length", spin(c["len"], 1, 10 ** 7, lambda v: self.set_cap(c, "len", max(1, v), redraw=True)))
@@ -4128,7 +4133,7 @@ class Main(QMainWindow):
     def cap_details(self, c, t, h3, form, spin):
         lay, L = self.right_lay, captions.row(c)
         h3(f"Text · row {L}")
-        ed = CapText(c.get("text", ""), self); ed.setFixedHeight(70); ed.setPlaceholderText("Type the text — Enter when done, Shift+Enter for a new line")
+        ed = CapText(c.get("text", ""), self); ed.setFixedHeight(70); ed.setPlaceholderText("Type the text — Enter for a new line, Esc when done")
         state = {"undone": False}
 
         def typed():
@@ -4583,6 +4588,9 @@ class Main(QMainWindow):
             return False  # (a menu or drop-down list open: its arrows, Enter and Esc are its own)
         fw = QApplication.focusWidget()
         if isinstance(fw, (QLineEdit, QSpinBox, QPlainTextEdit)) or (isinstance(fw, QComboBox) and fw.isEditable()):
+            if e.key() == Qt.Key.Key_Escape and not isinstance(fw, QPlainTextEdit):  # (a text's box handles its own Esc)
+                fw.clearFocus(); QTimer.singleShot(0, self.deselect_all)  # Esc in a number or name box: done, nothing picked
+                return True
             return False  # typing in a box
         return self.key(e)
 

@@ -129,7 +129,8 @@ def export_pictures(caps, W, H, tl_w, tl_h, fps, total):
 TOOLS = [("pen", "Pen"), ("marker", "Marker"), ("arrow", "Arrow"), ("line", "Line"), ("box", "Box"), ("circle", "Circle"),
          ("eraser", "Eraser")]
 COLORS = ["#ff3b30", "#ffcc00", "#34c759", "#32ade6", "#ffffff", "#000000"]
-WIDTHS = [4 / 1080, 8 / 1080, 14 / 1080]  # thin, medium, thick (4, 8, 14 px in a 1080-high picture)
+WIDTH_PX = [4, 8, 14, 22, 32, 46]  # thin to heaviest, in pixels of a 1080-high picture
+WIDTHS = [px / 1080 for px in WIDTH_PX]
 
 
 def mark_pen(m, W, H):
