@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+# preview frames, last session, logs -- rebuilt on demand
+cache/
+# .exe build output (GitHub builds it: see Releases)
+build/
+dist/
+*.spec
+Thumbs.db
+desktop.ini
+.DS_Store
